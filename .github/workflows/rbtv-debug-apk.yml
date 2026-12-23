@@ -53,8 +53,18 @@ jobs:
       - name: Build APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleFullDebug --stacktrace \
+          ./gradlew :app:assembleFullDebug -Pandroid.injected.testOnly=false --stacktrace \
             -Dorg.gradle.jvmargs="-Xmx7g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+
+      - name: Reject test-only APK
+        run: |
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)
+          for apk in app/build/outputs/apk/full/debug/*.apk; do
+            if "$AAPT2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q 'android:testOnly.*true'; then
+              echo "APK cannot be installed by the normal Android installer: $apk" >&2
+              exit 1
+            fi
+          done
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
