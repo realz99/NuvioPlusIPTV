@@ -54,9 +54,15 @@ object RbtvLive {
         val hasStream: Boolean,
         val pageUrl: String?,
     ) {
-        val isLive: Boolean get() = status != 0 && status != 10000 && status !in 10001..10404
-        val isFinished: Boolean get() = status == 10000
-        val isUpcoming: Boolean get() = status == 0
+        val state: GameState get() = when {
+            status == 0 -> GameState.PRE
+            status == 10000 -> GameState.POST
+            status in 10001..10404 -> GameState.OFF
+            else -> GameState.LIVE
+        }
+        val isLive: Boolean get() = state == GameState.LIVE
+        val isFinished: Boolean get() = state == GameState.POST
+        val isUpcoming: Boolean get() = state == GameState.PRE
         val sportLabel: String get() = sportName(sportType)
         val title: String get() = when {
             !homeName.isNullOrBlank() && !awayName.isNullOrBlank() -> "$homeName v $awayName"
